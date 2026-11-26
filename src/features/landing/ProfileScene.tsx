@@ -25,15 +25,20 @@ export default function ProfileScene({
   scores,
   label,
   onUnavailable,
+  rotating = true,
 }: {
   scores: Record<DimensionKey, number>
   label: string
   onUnavailable: () => void
+  /** Idle auto-rotation. Dragging and arrow keys work either way. */
+  rotating?: boolean
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const targetRef = useRef(scores)
   const [ready, setReady] = useState(false)
   targetRef.current = scores
+  const rotatingRef = useRef(rotating)
+  rotatingRef.current = rotating
 
   useEffect(() => {
     const host = hostRef.current
@@ -235,7 +240,7 @@ export default function ProfileScene({
       })
       if (moving) rebuild()
       idleFor += dt
-      if (!reduceMotion && !dragging && idleFor > 1.2) group.rotation.y += dt * 0.16
+      if (!reduceMotion && rotatingRef.current && !dragging && idleFor > 1.2) group.rotation.y += dt * 0.16
       renderer.render(scene, camera)
     }
 

@@ -1,5 +1,5 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DEMO_USER } from '@/app/session'
 import {
@@ -20,6 +20,7 @@ import {
   TagInput,
   Textarea,
   cn,
+  focusFirstInvalid,
 } from '@/components/ui'
 import { goalProgress } from '@/domain/plan'
 import type { BeneficiaryCategory, EducationEntry, EducationLevel, InterestKey, Text } from '@/domain/types'
@@ -50,6 +51,7 @@ export function Profile() {
   const profile = profileOf(db, userId)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<BasicsDraft | null>(null)
+  const draftBaseline = useRef('')
   const [eduOpen, setEduOpen] = useState(false)
   const [edu, setEdu] = useState({ level: 'bachelor' as EducationLevel, field: '', institution: '', year: String(new Date().getFullYear()) })
   const [nameError, setNameError] = useState<string | undefined>()
@@ -64,7 +66,7 @@ export function Profile() {
   const recommendations = db.recommendations.filter((r) => r.beneficiaryId === userId)
 
   const openEdit = () => {
-    setDraft({
+    const initial: BasicsDraft = {
       name: tx(user.name),
       category: profile.category,
       educationLevel: profile.educationLevel,
@@ -73,7 +75,9 @@ export function Profile() {
       primaryGoal: tx(profile.primaryGoal),
       interests: profile.interests,
       skills: profile.skills,
-    })
+    }
+    draftBaseline.current = JSON.stringify(initial)
+    setDraft(initial)
     setNameError(undefined)
     setEditing(true)
   }
@@ -82,6 +86,7 @@ export function Profile() {
     if (!draft) return
     if (draft.name.trim().length < 2) {
       setNameError(t.onb.errName)
+      focusFirstInvalid()
       return
     }
     // Keep bilingual seed text unless the user actually changed it.
@@ -296,6 +301,7 @@ export function Profile() {
       <Modal
         open={editing}
         onOpenChange={setEditing}
+        dirty={draft !== null && JSON.stringify(draft) !== draftBaseline.current}
         title={t.profile.edit}
         size="lg"
         footer={
@@ -403,6 +409,7 @@ export function Profile() {
       <Modal
         open={eduOpen}
         onOpenChange={setEduOpen}
+        dirty={edu.field.trim() !== '' || edu.institution.trim() !== ''}
         title={t.profile.addEducation}
         footer={
           <>

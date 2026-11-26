@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DEMO_USER } from '@/app/session'
+import { useUrlState } from '@/app/useUrlState'
 import { DimensionBars, ProfileHexagon } from '@/components/charts'
 import {
   Avatar,
@@ -27,6 +28,7 @@ import { useSettings } from '@/store/settings'
 import { GoalDialog, RecommendationDialog } from './forms'
 
 type Tab = 'results' | 'recommendations' | 'plan' | 'notes'
+const TABS: readonly Tab[] = ['results', 'recommendations', 'plan', 'notes']
 
 export function BeneficiaryDetail() {
   const { id = '' } = useParams()
@@ -36,7 +38,7 @@ export function BeneficiaryDetail() {
   const toast = useSettings((s) => s.toast)
   const counselorId = DEMO_USER.counselor
 
-  const [tab, setTab] = useState<Tab>('results')
+  const [tab, setTab] = useUrlState<Tab>('tab', 'results', TABS)
   const [recOpen, setRecOpen] = useState(false)
   const [recEditing, setRecEditing] = useState<CareerRecommendation | undefined>()
   const [goalOpen, setGoalOpen] = useState(false)
@@ -240,7 +242,7 @@ export function BeneficiaryDetail() {
                     {shared.map((a) => (
                       <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                         <div className="min-w-0">
-                          <Link to={`/app/counselor/reports/${a.id}`} className="font-medium underline-offset-4 hover:underline">
+                          <Link id={`result-${a.id}`} to={`/app/counselor/reports/${a.id}`} className="font-medium underline-offset-4 hover:underline">
                             {tx(a.titleSnapshot)}
                           </Link>
                           <p className="text-[13px] text-muted">
@@ -251,7 +253,14 @@ export function BeneficiaryDetail() {
                         {a.reviewedByCounselorAt ? (
                           <Pill>{t.counselor.reviewed}</Pill>
                         ) : (
-                          <Button size="sm" onClick={() => markAttemptReviewed(a.id)}>
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              markAttemptReviewed(a.id)
+                              // The button disappears; move focus to the result it belonged to.
+                              window.requestAnimationFrame(() => document.getElementById(`result-${a.id}`)?.focus())
+                            }}
+                          >
                             {t.counselor.markReviewed}
                           </Button>
                         )}

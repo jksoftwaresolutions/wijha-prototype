@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Check, X } from 'lucide-react'
 import {
   forwardRef,
+  useEffect,
   useId,
   useState,
   type ButtonHTMLAttributes,
@@ -230,6 +231,24 @@ export function Avatar({ user, size = 32 }: { user: Pick<User, 'name' | 'hue'>; 
 }
 
 /* ---------- Form controls ---------- */
+
+/**
+ * After a failed validation, move focus to the first invalid control so a
+ * keyboard or screen-reader user lands on the problem. Runs after React has
+ * rendered the error state.
+ */
+export function focusFirstInvalid() {
+  window.requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLElement>(
+      '[aria-invalid="true"], [data-invalid="true"] input, [data-invalid="true"] button',
+    )
+    el?.focus()
+  })
+}
+
+/** True on a device with a mouse or trackpad. Used to avoid opening a phone keyboard uninvited. */
+export const hasFinePointer = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches
 
 export function Field({
   label,
@@ -482,6 +501,7 @@ export function Modal({
   children,
   footer,
   size = 'md',
+  dirty = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -490,16 +510,37 @@ export function Modal({
   children?: ReactNode
   footer?: ReactNode
   size?: 'sm' | 'md' | 'lg'
+  /** When true, closing by Escape, an outside click or the close button asks first. */
+  dirty?: boolean
 }) {
   const { t, dir } = useI18n()
+  const [askDiscard, setAskDiscard] = useState(false)
+  useEffect(() => {
+    if (!open) setAskDiscard(false)
+  }, [open])
+  const requestOpenChange = (next: boolean) => {
+    if (!next && dirty) {
+      setAskDiscard(true)
+      return
+    }
+    onOpenChange(next)
+  }
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={requestOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-50 bg-navy-deep/45" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
           <Dialog.Content
             dir={dir}
             {...(description ? {} : { 'aria-describedby': undefined })}
+            onOpenAutoFocus={(event) => {
+              // Start in the first field on a desktop; on a phone keep the keyboard closed.
+              const field = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select')
+              if (field && hasFinePointer()) {
+                event.preventDefault()
+                field.focus()
+              }
+            }}
             className={cn(
               'dialog-content pointer-events-auto flex max-h-[92dvh] w-full flex-col rounded-t-xl bg-surface shadow-[0_24px_60px_-12px_rgb(9_21_41/0.35)] sm:rounded-xl',
               size === 'sm' && 'sm:max-w-md',
@@ -521,7 +562,26 @@ export function Modal({
               </Dialog.Close>
             </header>
             {children ? <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">{children}</div> : <div className="h-4" />}
-            {footer ? (
+            {askDiscard ? (
+              <footer
+                role="alert"
+                className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-rule bg-warning-bg px-5 py-4 sm:px-6"
+              >
+                <p className="me-auto text-[14px] font-medium text-warning-ink">{t.common.discardQuestion}</p>
+                <Button onClick={() => setAskDiscard(false)}>
+                  {t.common.keepEditing}
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    setAskDiscard(false)
+                    onOpenChange(false)
+                  }}
+                >
+                  {t.common.discard}
+                </Button>
+              </footer>
+            ) : footer ? (
               <footer className="flex flex-wrap justify-end gap-2 border-t border-rule px-5 py-4 sm:px-6">{footer}</footer>
             ) : null}
           </Dialog.Content>

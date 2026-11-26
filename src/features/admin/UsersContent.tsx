@@ -1,5 +1,6 @@
 import { Eye, Pencil, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useUrlState } from '@/app/useUrlState'
 import { PreviewNotice } from '@/components/AppShell'
 import {
   Avatar,
@@ -26,14 +27,15 @@ import { useSettings } from '@/store/settings'
 
 const STATUS_TONE: Record<UserStatus, Tone> = { active: 'positive', invited: 'warning', suspended: 'negative' }
 const STATUSES: UserStatus[] = ['active', 'invited', 'suspended']
+const ROLE_FILTERS: readonly (Role | 'all')[] = ['all', 'beneficiary', 'counselor', 'admin']
 
 export function AdminUsers() {
   const { t, tx, fmt, lang } = useI18n()
   const db = useDb((s) => s.db)
   const updateUser = useDb((s) => s.updateUser)
   const toast = useSettings((s) => s.toast)
-  const [query, setQuery] = useState('')
-  const [role, setRole] = useState<Role | 'all'>('all')
+  const [query, setQuery] = useUrlState<string>('q', '')
+  const [role, setRole] = useUrlState<Role | 'all'>('role', 'all', ROLE_FILTERS)
   const [viewing, setViewing] = useState<User | null>(null)
   const [editing, setEditing] = useState<User | null>(null)
   const [draft, setDraft] = useState<{ name: string; status: UserStatus }>({ name: '', status: 'active' })
@@ -131,12 +133,22 @@ export function AdminUsers() {
                     </p>
                   </div>
                 </div>
-                <p className="max-lg:hidden">{t.enums.role[u.role]}</p>
-                <p className="truncate text-muted max-lg:hidden">{u.category ? t.enums.category[u.category] : <span className="text-faint">—</span>}</p>
+                <p className="max-lg:hidden">
+                  <span className="sr-only">{t.admin.colRole}: </span>
+                  {t.enums.role[u.role]}
+                </p>
+                <p className="truncate text-muted max-lg:hidden">
+                  <span className="sr-only">{t.admin.colGroup}: </span>
+                  {u.category ? t.enums.category[u.category] : <span className="text-faint">—</span>}
+                </p>
                 <div className="max-lg:hidden">
+                  <span className="sr-only">{t.admin.colStatus}: </span>
                   <Pill tone={STATUS_TONE[u.status]}>{t.enums.userStatus[u.status]}</Pill>
                 </div>
-                <p className="text-[13px] text-muted max-lg:hidden">{fmt.relative(u.lastActiveAt)}</p>
+                <p className="text-[13px] text-muted max-lg:hidden">
+                  <span className="sr-only">{t.admin.colLastActive}: </span>
+                  {fmt.relative(u.lastActiveAt)}
+                </p>
                 <div className="flex items-center justify-end">
                   <span className="me-1 lg:hidden">
                     <Pill tone={STATUS_TONE[u.status]}>{t.enums.userStatus[u.status]}</Pill>
@@ -240,11 +252,12 @@ export function AdminUsers() {
 /* ---------- Career content ---------- */
 
 type ContentTab = 'careers' | 'specializations' | 'programs' | 'resources'
+const CONTENT_TABS: readonly ContentTab[] = ['careers', 'specializations', 'programs', 'resources']
 
 export function AdminContent() {
   const { t, lang } = useI18n()
   const db = useDb((s) => s.db)
-  const [tab, setTab] = useState<ContentTab>('careers')
+  const [tab, setTab] = useUrlState<ContentTab>('tab', 'careers', CONTENT_TABS)
   const [openCareer, setOpenCareer] = useState<string | null>(null)
   const career = db.careers.find((c) => c.id === openCareer)
 

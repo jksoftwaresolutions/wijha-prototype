@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Printer, Send } from 'lucide-react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '@/components/brand'
 import { DimensionBars, ProfileHexagon } from '@/components/charts'
@@ -21,6 +22,7 @@ export function ReportView({ attemptId, viewer, backTo }: { attemptId: ID; viewe
   const db = useDb((s) => s.db)
   const shareAttempt = useDb((s) => s.shareAttempt)
   const toast = useSettings((s) => s.toast)
+  const sharedRef = useRef<HTMLSpanElement>(null)
 
   const attempt = db.attempts.find((a) => a.id === attemptId)
   const result = attempt?.result
@@ -69,6 +71,8 @@ export function ReportView({ attemptId, viewer, backTo }: { attemptId: ID; viewe
 
   const share = () => {
     shareAttempt(attempt.id)
+    // The button is replaced by a status label; keep focus on it.
+    window.requestAnimationFrame(() => sharedRef.current?.focus())
     toast(t.report.sharedToast(tx(counselor?.name)))
   }
 
@@ -89,6 +93,9 @@ export function ReportView({ attemptId, viewer, backTo }: { attemptId: ID; viewe
           {viewer === 'beneficiary' ? (
             attempt.sharedWithCounselorAt ? (
               <span
+                ref={sharedRef}
+                tabIndex={-1}
+                role="status"
                 data-tour="share-result"
                 className="inline-flex min-h-10 items-center gap-2 rounded-control bg-teal-soft px-4 font-medium text-teal-ink"
               >

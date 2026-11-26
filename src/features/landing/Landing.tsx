@@ -1,4 +1,4 @@
-import { ArrowUpLeft, ArrowUpRight } from 'lucide-react'
+import { ArrowUpLeft, ArrowUpRight, Pause, Play } from 'lucide-react'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Brand, BrandMark } from '@/components/brand'
@@ -99,6 +99,7 @@ export function Landing() {
     enterprising: 2,
   })
   const [webgl, setWebgl] = useState(true)
+  const [rotating, setRotating] = useState(true)
 
   // The same engine the app uses, run on the six sliders.
   const live = useMemo(
@@ -278,7 +279,7 @@ export function Landing() {
               <div className="mx-auto aspect-[5/4] w-full max-w-[720px]">
                 {webgl ? (
                   <Suspense fallback={null}>
-                    <ProfileScene scores={liveScores} label={t.landing.sceneLabel} onUnavailable={() => setWebgl(false)} />
+                    <ProfileScene scores={liveScores} label={t.landing.sceneLabel} rotating={rotating} onUnavailable={() => setWebgl(false)} />
                   </Suspense>
                 ) : (
                   <div className="chart-ltr mx-auto flex h-full max-w-[420px] items-center rounded-card bg-surface p-4">
@@ -308,7 +309,21 @@ export function Landing() {
                   </p>
                 </div>
               </div>
-              <p className="mt-4 text-[14px] text-white/70">{t.landing.tryNote}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <p className="text-[14px] text-white/70">{t.landing.tryNote}</p>
+                {webgl ? (
+                  <button
+                    type="button"
+                    aria-pressed={!rotating}
+                    onClick={() => setRotating((value) => !value)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-[14px] text-white/85 hover:bg-white/10 hover:text-white"
+                  >
+                    {rotating ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                    {rotating ? t.landing.pauseRotation : t.landing.resumeRotation}
+                  </button>
+                ) : null}
+              </div>
+              {webgl ? <p className="mt-1 text-[13px] text-white/60">{t.landing.sceneKeys}</p> : null}
             </div>
           </div>
         </section>

@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
-import { Button, Field, IconButton, Input, Modal, Segmented, Select, TagInput, Textarea } from '@/components/ui'
+import { Button, Field, IconButton, Input, Modal, Segmented, Select, TagInput, Textarea, focusFirstInvalid } from '@/components/ui'
 import type { CareerGoal, CareerRecommendation, ID, Priority, RecommendationCategory, Text } from '@/domain/types'
 import { useI18n } from '@/i18n'
 import { useDb } from '@/store/db'
@@ -45,6 +45,7 @@ export function RecommendationDialog({
     const parsed = z.string().trim().min(10, t.counselor.errRecText).max(600, t.counselor.errRecText).safeParse(text)
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message)
+      focusFirstInvalid()
       return
     }
     save({ id: editing?.id, beneficiaryId, counselorId, text: parsed.data, category, priority })
@@ -52,10 +53,16 @@ export function RecommendationDialog({
     onOpenChange(false)
   }
 
+  const dirty =
+    text.trim() !== tx(editing?.text).trim() ||
+    category !== (editing?.category ?? 'skills') ||
+    priority !== (editing?.priority ?? 'medium')
+
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
+      dirty={dirty}
       title={editing ? t.counselor.editRec : t.counselor.addRec}
       description={t.counselor.recDialogHint}
       footer={
@@ -163,7 +170,10 @@ export function GoalDialog({
     if (!Number.isInteger(n) || n < 1 || n > 104) next.weeks = t.counselor.errWeeks
     if (cleanTasks.length === 0) next.tasks = t.counselor.errTasks
     setErrors(next)
-    if (Object.keys(next).length > 0) return
+    if (Object.keys(next).length > 0) {
+      focusFirstInvalid()
+      return
+    }
 
     save({
       id: editing?.id,
@@ -188,10 +198,32 @@ export function GoalDialog({
   const setTaskTitle = (key: string, value: string) =>
     setTasks((list) => list.map((task) => (task.key === key ? { ...task, title: value } : task)))
 
+  const snapshot = JSON.stringify({
+    title,
+    description,
+    weeks,
+    priority,
+    paused,
+    skills: skills.map((s) => tx(s)),
+    resources: resources.map((r) => tx(r)),
+    tasks: tasks.map((task) => tx(task.title)),
+  })
+  const initialSnapshot = JSON.stringify({
+    title: tx(editing?.title),
+    description: tx(editing?.description),
+    weeks: String(editing?.durationWeeks ?? 8),
+    priority: editing?.priority ?? 'medium',
+    paused: editing?.status === 'paused' ? 'paused' : 'active',
+    skills: (editing?.skills ?? []).map((s) => tx(s)),
+    resources: (editing?.resources ?? []).map((r) => tx(r)),
+    tasks: editing ? editing.tasks.map((task) => tx(task.title)) : ['', ''],
+  })
+
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
+      dirty={snapshot !== initialSnapshot}
       title={editing ? t.counselor.editGoal : t.counselor.addGoal}
       description={t.counselor.goalDialogHint}
       size="lg"
@@ -227,7 +259,7 @@ export function GoalDialog({
           />
         </div>
 
-        <fieldset className="sm:col-span-2">
+        <fieldset className="sm:col-span-2" data-invalid={errors.tasks ? 'true' : undefined}>
           <legend className="text-[13px] font-medium">{t.counselor.goalTasks}</legend>
           <ul className="mt-2 flex flex-col gap-2">
             {tasks.map((task, i) => (

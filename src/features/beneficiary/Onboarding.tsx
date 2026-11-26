@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { DEMO_USER } from '@/app/session'
-import { Button, Field, Input, Panel, Select, Textarea, cn } from '@/components/ui'
+import { Button, Field, Input, Panel, Select, Textarea, cn, focusFirstInvalid, hasFinePointer } from '@/components/ui'
 import type { BeneficiaryCategory, EducationLevel, InterestKey } from '@/domain/types'
 import { useI18n } from '@/i18n'
 import { useDb } from '@/store/db'
@@ -54,6 +54,7 @@ export function Onboarding() {
   const user = userById(db, userId)
 
   const [step, setStep] = useState(0)
+  const [finePointer] = useState(hasFinePointer)
   const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({})
   const [draft, setDraft] = useState<Draft>({
     name: tx(user?.name),
@@ -82,6 +83,7 @@ export function Onboarding() {
     const next: Partial<Record<keyof Draft, string>> = {}
     for (const issue of result.error.issues) next[issue.path[0] as keyof Draft] = issue.message
     setErrors(next)
+    focusFirstInvalid()
     return false
   }
 
@@ -189,7 +191,7 @@ export function Onboarding() {
                   {(props) => (
                     <Input
                       {...props}
-                      autoFocus
+                      autoFocus={finePointer}
                       autoComplete="off"
                       maxLength={60}
                       value={draft.name}
@@ -256,7 +258,7 @@ export function Onboarding() {
                   {(props) => (
                     <Input
                       {...props}
-                      autoFocus
+                      autoFocus={finePointer}
                       maxLength={80}
                       value={draft.stage}
                       onChange={(e) => setDraft({ ...draft, stage: e.target.value })}
@@ -267,7 +269,7 @@ export function Onboarding() {
             ) : null}
 
             {step === 2 ? (
-              <fieldset aria-describedby="interests-hint">
+              <fieldset aria-describedby="interests-hint" data-invalid={errors.interests ? 'true' : undefined}>
                 <legend className="text-[13px] font-medium">{t.onb.interests}</legend>
                 <p id="interests-hint" className="mt-0.5 text-[13px] text-faint">
                   {t.onb.interestsHint}
@@ -305,7 +307,7 @@ export function Onboarding() {
                 {(props) => (
                   <Textarea
                     {...props}
-                    autoFocus
+                    autoFocus={finePointer}
                     rows={4}
                     maxLength={200}
                     value={draft.primaryGoal}

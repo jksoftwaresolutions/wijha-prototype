@@ -87,6 +87,9 @@ export const en: Dict = {
     done: 'Done',
     notDone: 'Not done',
     remove: (name) => `Remove ${name}`,
+    discardQuestion: 'Discard what you wrote?',
+    keepEditing: 'Keep editing',
+    discard: 'Discard',
     weeks,
     years: (n) => plural(n, 'year', 'years'),
     switchLanguage: 'العربية',
@@ -172,6 +175,9 @@ export const en: Dict = {
 
   landing: {
     word: 'Wijha',
+    pauseRotation: 'Pause rotation',
+    resumeRotation: 'Resume rotation',
+    sceneKeys: 'Drag the solid or use the arrow keys to turn it.',
     h1: 'From assessment to career plan',
     sub: 'Wijha is a career guidance platform. A beneficiary takes an interests assessment, a counselor reads it, and together they build a plan and follow it task by task.',
     ctaStart: 'Start your career journey',

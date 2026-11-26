@@ -116,6 +116,9 @@ export const ar = {
     done: 'مكتمل',
     notDone: 'غير مكتمل',
     remove: (name: string) => `إزالة ${name}`,
+    discardQuestion: 'تجاهل ما كتبته؟',
+    keepEditing: 'متابعة التحرير',
+    discard: 'تجاهل',
     weeks,
     years: (n: number) => count(n, 'سنة واحدة', 'سنتان', 'سنوات', 'سنة'),
     switchLanguage: 'English',
@@ -201,6 +204,9 @@ export const ar = {
 
   landing: {
     word: 'وِجهة',
+    pauseRotation: 'إيقاف الدوران',
+    resumeRotation: 'تشغيل الدوران',
+    sceneKeys: 'اسحب المجسّم أو استخدم السهمين لتدويره.',
     h1: 'من التقييم إلى خطة مهنية',
     sub: 'وِجهة منصة إرشاد مهني. يُجري المستفيد تقييمًا لميوله، يقرؤه مرشد مختص، ثم يبنيان معًا خطة يتابعان تقدّمها مهمةً بمهمة.',
     ctaStart: 'ابدأ رحلتك المهنية',

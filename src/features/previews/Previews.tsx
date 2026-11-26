@@ -154,6 +154,7 @@ export function Sessions({ role }: { role: Extract<Role, 'beneficiary' | 'counse
       <Modal
         open={open}
         onOpenChange={setOpen}
+        dirty={topic.trim() !== ''}
         title={t.sessions.book}
         description={t.sessions.bookHint(tx(userById(db, profile?.counselorId ?? '')?.name))}
         footer={

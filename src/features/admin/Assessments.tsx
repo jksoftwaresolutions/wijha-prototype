@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   Button,
@@ -16,6 +16,7 @@ import {
   Select,
   Textarea,
   cn,
+  focusFirstInvalid,
 } from '@/components/ui'
 import { DIMENSIONS } from '@/data/catalog'
 import { DIMENSION_ORDER } from '@/domain/scoring'
@@ -71,6 +72,7 @@ export function AdminAssessments() {
   const create = () => {
     if (draft.title.trim().length < 4) {
       setError(t.admin.errTitle)
+      focusFirstInvalid()
       return
     }
     const minutes = Math.min(60, Math.max(1, Number(draft.minutes) || 5))
@@ -169,6 +171,7 @@ export function AdminAssessments() {
       <Modal
         open={open}
         onOpenChange={setOpen}
+        dirty={draft.title.trim() !== '' || draft.description.trim() !== ''}
         title={t.admin.newAssessment}
         description={t.admin.newHint}
         footer={
@@ -237,6 +240,7 @@ export function AssessmentEditor() {
   const [qOpen, setQOpen] = useState(false)
   const [q, setQ] = useState<QuestionDraft>({ text: '', primary: 'analytical', weight: 1, secondary: '', required: true })
   const [qError, setQError] = useState<string | undefined>()
+  const qBaseline = useRef('')
   const [toDelete, setToDelete] = useState<AssessmentQuestion | null>(null)
   const [labels, setLabels] = useState<Record<number, string>>({})
 
@@ -293,14 +297,16 @@ export function AssessmentEditor() {
 
   const openQuestion = (existing?: AssessmentQuestion) => {
     const [first, second] = existing?.links ?? []
-    setQ({
+    const initial: QuestionDraft = {
       id: existing?.id,
       text: tx(existing?.text),
       primary: first?.dimension ?? 'analytical',
       weight: first?.weight ?? 1,
       secondary: second?.dimension ?? '',
       required: existing?.required ?? true,
-    })
+    }
+    qBaseline.current = JSON.stringify(initial)
+    setQ(initial)
     setQError(undefined)
     setQOpen(true)
   }
@@ -309,6 +315,7 @@ export function AssessmentEditor() {
     const text = q.text.trim()
     if (text.length < 8 || text.length > 220) {
       setQError(t.admin.errQuestion)
+      focusFirstInvalid()
       return
     }
     const existing = version.questions.find((x) => x.id === q.id)
@@ -501,6 +508,7 @@ export function AssessmentEditor() {
       <Modal
         open={qOpen}
         onOpenChange={setQOpen}
+        dirty={JSON.stringify(q) !== qBaseline.current}
         title={q.id ? t.admin.editQuestion : t.admin.addQuestion}
         description={frozen ? t.admin.willFork(version.number + 1) : undefined}
         footer={
