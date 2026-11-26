@@ -1,0 +1,10 @@
+node_modules
+dist
+.taste-skill
+test-results
+playwright-report
+*.tsbuildinfo
+.env
+.env.*
+
+.claude/settings.local.json
