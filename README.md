@@ -4,6 +4,10 @@ An interactive prototype of a career guidance platform. A beneficiary builds a p
 
 The interface is Arabic first (right to left) with a full English version.
 
+Live demo: https://jksoftwaresolutions.github.io/wijha-prototype/
+
+It runs entirely in the browser. There is no backend, no sign-up and no API key; each visitor gets their own copy of the sample data, stored in their browser.
+
 > This is a demonstration build. The questions, scoring formulas and career table are illustrative. They are not validated psychological or vocational instruments, and the scores do not predict success in any career.
 
 ## Stack
@@ -167,4 +171,8 @@ The screens read data through a service layer, so moving to a server changes tha
 
 ## Deploying a demo
 
-The build is a static site in `dist/`. Any static host works, as long as unknown paths fall back to `index.html` (the app uses client-side routes). On Vercel that is a `vercel.json` with a rewrite of `/(.*)` to `/index.html`. No environment variables or API keys are needed.
+The build is a static site in `dist/`, with no environment variables or API keys.
+
+GitHub Pages: every push to `main` runs `.github/workflows/deploy.yml`, which runs the unit tests, builds with `VITE_BASE=/<repo>/` and publishes `dist/`. The build also writes `404.html` as a copy of `index.html`, so a deep link such as `/app/admin` loads the app on a host with no server-side routing.
+
+Vercel or any other static host: serve `dist/` from the domain root and send unknown paths to `index.html`. `vercel.json` already does this and adds security headers.
